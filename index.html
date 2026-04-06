@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Ad Creative Analytics | Platform-Aware Dashboard</title>
+    <!-- Google Fonts & Modern CSS Reset -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #F9FAFB;  /* neutral background */
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 48px 32px;
+            color: #111827;
+        }
+
+        /* Dashboard container */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .dashboard-header {
+            margin-bottom: 32px;
+        }
+        .dashboard-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: #111827;
+        }
+        .dashboard-header p {
+            font-size: 14px;
+            color: #6B7280;
+            margin-top: 6px;
+        }
+
+        /* Card Component */
+        .creative-card {
+            background: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+            transition: box-shadow 0.15s ease-out, border-color 0.15s ease;
+            border: 1px solid #E5E7EB;
+            overflow: hidden;
+            margin-bottom: 32px;
+        }
+        .creative-card:hover {
+            box-shadow: 0 8px 12px -4px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.03);
+            border-color: #D1D5DB;
+        }
+
+        /* top accent border (platform color) */
+        .card-accent {
+            height: 3px;
+            width: 100%;
+            transition: background-color 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .card-inner {
+            padding: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        /* LEFT SIDE: STATIC (Creative anchor) */
+        .creative-static {
+            flex: 0 0 140px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .thumbnail-wrapper {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            border-radius: 16px;
+            background: #1e1e2f;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .thumbnail-wrapper:hover {
+            transform: scale(0.98);
+        }
+        .thumbnail-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            border-radius: 16px;
+        }
+        .thumbnail-wrapper:hover .play-overlay {
+            opacity: 1;
+        }
+        .play-icon {
+            background: white;
+            border-radius: 40px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #111827;
+        }
+        .creative-meta {
+            text-align: left;
+        }
+        .creative-name {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #111827;
+        }
+        .creative-id {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 4px;
+            letter-spacing: 0.2px;
+        }
+
+        /* RIGHT SIDE: DYNAMIC (Platform metrics) */
+        .dynamic-content {
+            flex: 1;
+            min-width: 260px;
+        }
+
+        /* Platform header + switcher */
+        .platform-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F0F2F5;
+        }
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #F3F4F6;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .platform-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+        }
+        /* Custom dropdown (platform switcher) */
+        .custom-select {
+            position: relative;
+            min-width: 160px;
+        }
+        .select-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.1s;
+            gap: 12px;
+        }
+        .select-trigger:hover {
+            background: #F9FAFB;
+            border-color: #D1D5DB;
+        }
+        .select-dropdown {
+            position: absolute;
+            top: 48px;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index: 20;
+            overflow: hidden;
+            display: none;
+        }
+        .select-dropdown.show {
+            display: block;
+        }
+        .select-option {
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.1s;
+        }
+        .select-option:hover {
+            background: #F3F4F6;
+        }
+        .platform-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 10px;
+        }
+        .dot-meta { background: #1877F2; }
+        .dot-snap { background: #FFFC00; box-shadow: inset 0 0 0 1px #e5e7eb; }
+        .dot-tiktok { background: #000000; }
+
+        /* metrics grids */
+        .metrics-primary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .metric-card {
+            background: #F9FAFB;
+            border-radius: 16px;
+            padding: 12px 12px;
+            transition: all 0.1s;
+        }
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6B7280;
+            margin-bottom: 6px;
+        }
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1.2;
+        }
+        .metric-delta {
+            font-size: 11px;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .delta-up { color: #10B981; }
+        .delta-down { color: #E11D48; }
+
+        .metrics-secondary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .secondary-metric {
+            background: transparent;
+        }
+        .secondary-metric .metric-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* spend & distribution row */
+        .spend-distribution {
+            background: #F9FAFB;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        .spend-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .spend-amount {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .distribution-bars {
+            margin-top: 8px;
+        }
+        .dist-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+        .bar-container {
+            flex: 1;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 20px;
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+        .dist-percent {
+            font-weight: 500;
+            min-width: 45px;
+            text-align: right;
+        }
+        .details-link {
+            text-align: right;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4B5563;
+            cursor: pointer;
+            transition: color 0.1s;
+        }
+        .details-link:hover {
+            color: #111827;
+            text-decoration: underline;
+        }
+
+        /* Loading animation for metrics */
+        .metrics-loading {
+            opacity: 0.5;
+            transition: opacity 0.1s ease;
+            pointer-events: none;
+        }
+
+        /* Expanded view overlay */
+        .expanded-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.2s, opacity 0.2s;
+        }
+        .expanded-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .expanded-card {
+            background: white;
+            max-width: 900px;
+            width: 90%;
+            border-radius: 32px;
+            padding: 28px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.2);
+            transform: translateY(20px);
+            transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .expanded-overlay.active .expanded-card {
+            transform: translateY(0);
+        }
+        .expanded-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            align-items: center;
+        }
+        .close-expand {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .expanded-metrics-preview {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        /* Empty & error states */
+        .empty-state, .error-state {
+            padding: 40px 20px;
+            text-align: center;
+            background: #FEFCE8;
+            border-radius: 20px;
+        }
+        .error-state {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+        }
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 800px) {
+            body { padding: 24px 16px; }
+            .metrics-primary, .metrics-secondary { grid-template-columns: repeat(2,1fr); gap: 12px; }
+            .creative-static { flex-basis: 100px; }
+            .thumbnail-wrapper { width: 100px; height: 100px; }
+        }
+        @media (max-width: 550px) {
+            .card-inner { flex-direction: column; }
+            .creative-static { flex-direction: row; align-items: center; }
+        }
+        button {
+            background: none;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>Ad Creative Analytics</h1>
+        <p>Platform-aware performance · Same creative, different lens</p>
+    </div>
+
+    <!-- Main Creative Card Component -->
+    <div id="creativeCard" class="creative-card">
+        <div id="cardAccent" class="card-accent" style="background-color: #1877F2;"></div>
+        <div class="card-inner">
+            <!-- STATIC CONTENT (never changes) -->
+            <div class="creative-static">
+                <div class="thumbnail-wrapper">
+                    <img class="thumbnail-img" src="https://placehold.co/400x400/1e293b/white?text=🎬+Summer+Sale" alt="Creative thumbnail">
+                    <div class="play-overlay"><span class="play-icon">▶ Preview</span></div>
+                </div>
+                <div class="creative-meta">
+                    <div class="creative-name">Summer Sale Video V1</div>
+                    <div class="creative-id">ID: CRTV-8923</div>
+                </div>
+            </div>
+
+            <!-- DYNAMIC CONTENT (platform specific) -->
+            <div class="dynamic-content">
+                <div class="platform-header">
+                    <div class="platform-badge" id="platformBadge">
+                        <span id="platformIcon" class="platform-icon" style="background:#1877F2;"></span>
+                        <span id="platformLabel">Meta</span>
+                    </div>
+                    <div class="custom-select" id="platformSelect">
+                        <div class="select-trigger" id="selectTrigger">
+                            <span id="selectedPlatformName">Meta</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="select-dropdown" id="selectDropdown">
+                            <div class="select-option" data-platform="meta"><span class="platform-dot dot-meta"></span> Meta</div>
+                            <div class="select-option" data-platform="snapchat"><span class="platform-dot dot-snap"></span> Snapchat</div>
+                            <div class="select-option" data-platform="tiktok"><span class="platform-dot dot-tiktok"></span> TikTok</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- metrics containers (updated dynamically) -->
+                <div id="metricsContainer">
+                    <!-- filled via JS -->
+                </div>
+                <div class="details-link" id="expandDetailsBtn">🔍 View detailed analytics →</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expanded View Modal -->
+<div id="expandedModal" class="expanded-overlay">
+    <div class="expanded-card">
+        <div class="expanded-header">
+            <h2>Summer Sale Video V1 · <span id="expandedPlatform">Meta</span> deep dive</h2>
+            <button class="close-expand" id="closeExpandBtn">✕</button>
+        </div>
+        <div style="border-top:1px solid #EEF2F6; margin:16px 0;"></div>
+        <div class="expanded-metrics-preview">
+            <div><strong>📈 Hook Rate trend</strong><br>Last 7 days: +4% WoW</div>
+            <div><strong>🎯 Platform comparison</strong><br>Meta: 38% · Snap: 52% · TikTok: 61%</div>
+            <div><strong>💰 Spend efficiency</strong><br>CPC & CPM optimized on TikTok</div>
+            <div><strong>📊 Creative variants</strong><br>V1 (current) beats V2 by +0.8% CTR</div>
+        </div>
+        <div style="margin-top: 24px; background:#F9FAFB; border-radius: 20px; padding: 16px;">
+            <span>📎 Raw data export ready · </span><span style="color:#1877F2; cursor:pointer;">Download CSV</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DUMMY DATA PER PLATFORM ----------
+    const platformData = {
+        meta: {
+            name: "Meta",
+            color: "#1877F2",
+            metrics: {
+                hookRate: 38, hookDelta: +2.1,
+                holdRate: 22, holdDelta: -1.5,
+                ctr: 2.4, ctrDelta: +0.3,
+                cvr: 3.1, cvrDelta: +0.7,
+                clicks: 3240,
+                cpc: 1.29,
+                cpm: 8.40,
+                conversions: 101,
+                spend: 4200,
+                distribution: 78
+            }
+        },
+        snapchat: {
+            name: "Snapchat",
+            color: "#FFFC00",
+            metrics: {
+                hookRate: 52, hookDelta: +1.2,
+                holdRate: 31, holdDelta: +0.4,
+                ctr: 1.8, ctrDelta: -0.2,
+                cvr: 2.2, cvrDelta: -0.1,
+                clicks: 1120,
+                cpc: 0.80,
+                cpm: 6.10,
+                conversions: 25,
+                spend: 900,
+                distribution: 17
+            }
+        },
+        tiktok: {
+            name: "TikTok",
+            color: "#000000",
+            metrics: {
+                hookRate: 61, hookDelta: +3.0,
+                holdRate: 40, holdDelta: +1.8,
+                ctr: 1.2, ctrDelta: -0.1,
+                cvr: 1.5, cvrDelta: -0.2,
+                clicks: 540,
+                cpc: 0.55,
+                cpm: 5.20,
+                conversions: 8,
+                spend: 300,
+                distribution: 5
+            }
+        }
+    };
+
+    // distribution data for all platforms (for the distribution bar)
+    const allDistributions = { meta: 78, snapchat: 17, tiktok: 5 };
+    let currentPlatform = "meta";
+    let isLoading = false;
+
+    // Helper to format numbers
+    function formatNumber(val) { return val.toLocaleString(); }
+    function formatCurrency(val) { return `$${val.toFixed(2)}`; }
+    function formatPercent(val) { return `${val}%`; }
+
+    // Render metrics HTML with animation handling
+    function renderMetrics(platformKey, withTransition = true) {
+        const data = platformData[platformKey];
+        if (!data) return;
+        const m = data.metrics;
+        const container = document.getElementById("metricsContainer");
+        if (!container) return;
+
+        const html = `
+            <div class="metrics-primary" id="primaryMetrics">
+                <div class="metric-card"><div class="metric-label">HOOK RATE</div><div class="metric-value">${formatPercent(m.hookRate)}</div><div class="metric-delta"><span class="${m.hookDelta >= 0 ? 'delta-up' : 'delta-down'}">${m.hookDelta >= 0 ? '▲' : '▼'} ${Math.abs(m.hookDelta)}%</span></div></div>
+                <div class="metric-card"><div class="metric-label">HOLD RATE</div><div class="metric-value">${formatPercent(m.holdRate)}</div><div class="metric-delta"><span class="${m.holdDelta >= 0 ? 'delta-up' : 'delta-down'}">${m.holdDelta >= 0 ? '▲' : '▼'} ${Math.abs(m.holdDelta)}%</span></div></div>
+                <div class="metric-card"><div class="metric-label">CTR</div><div class="metric-value">${m.ctr}%</div><div class="metric-delta"><span class="${m.ctrDelta >= 0 ? 'delta-up' : 'delta-down'}">${m.ctrDelta >= 0 ? '▲' : '▼'} ${Math.abs(m.ctrDelta)}pp</span></div></div>
+                <div class="metric-card"><div class="metric-label">CVR</div><div class="metric-value">${m.cvr}%</div><div class="metric-delta"><span class="${m.cvrDelta >= 0 ? 'delta-up' : 'delta-down'}">${m.cvrDelta >= 0 ? '▲' : '▼'} ${Math.abs(m.cvrDelta)}pp</span></div></div>
+            </div>
+            <div class="metrics-secondary">
+                <div class="metric-card secondary-metric"><div class="metric-label">CLICKS</div><div class="metric-value">${formatNumber(m.clicks)}</div></div>
+                <div class="metric-card secondary-metric"><div class="metric-label">CPC</div><div class="metric-value">${formatCurrency(m.cpc)}</div></div>
+                <div class="metric-card secondary-metric"><div class="metric-label">CPM</div><div class="metric-value">${formatCurrency(m.cpm)}</div></div>
+                <div class="metric-card secondary-metric"><div class="metric-label">CONVERSIONS</div><div class="metric-value">${formatNumber(m.conversions)}</div></div>
+            </div>
+            <div class="spend-distribution">
+                <div class="spend-row"><span class="spend-amount">Spend: ${formatCurrency(m.spend)}</span><span>Platform distribution</span></div>
+                <div class="distribution-bars" id="distBars"></div>
+            </div>
+        `;
+        if (withTransition) {
+            container.style.opacity = "0.5";
+            setTimeout(() => {
+                container.innerHTML = html;
+                renderDistributionBars();
+                container.style.opacity = "1";
+            }, 100);
+        } else {
+            container.innerHTML = html;
+            renderDistributionBars();
+        }
+    }
+
+    function renderDistributionBars() {
+        const distContainer = document.getElementById("distBars");
+        if (!distContainer) return;
+        const total = 100;
+        const platforms = [
+            { key: "meta", name: "Meta", percent: allDistributions.meta, color: "#1877F2" },
+            { key: "snapchat", name: "Snapchat", percent: allDistributions.snapchat, color: "#FFFC00", style: "border:1px solid #ddd;" },
+            { key: "tiktok", name: "TikTok", percent: allDistributions.tiktok, color: "#000000" }
+        ];
+        distContainer.innerHTML = platforms.map(p => `
+            <div class="dist-item">
+                <div style="width:50px; font-weight:500;">${p.name}</div>
+                <div class="bar-container"><div class="bar-fill" style="width:${p.percent}%; background:${p.color}; ${p.key === 'snapchat' ? 'border:0.5px solid #ccc;' : ''}"></div></div>
+                <div class="dist-percent">${p.percent}%</div>
+            </div>
+        `).join('');
+    }
+
+    // update UI after platform switch: accent, badge, metrics, loading simulation
+    function switchPlatform(platformKey) {
+        if (isLoading) return;
+        isLoading = true;
+        const newData = platformData[platformKey];
+        if (!newData) return;
+
+        // visual feedback: metrics fade + loading class
+        const container = document.getElementById("metricsContainer");
+        if (container) container.classList.add("metrics-loading");
+
+        // update platform badge and accent color
+        const accentDiv = document.getElementById("cardAccent");
+        const platformLabelSpan = document.getElementById("platformLabel");
+        const platformIconSpan = document.getElementById("platformIcon");
+        const selectedSpan = document.getElementById("selectedPlatformName");
+        
+        accentDiv.style.backgroundColor = newData.color;
+        platformLabelSpan.innerText = newData.name;
+        platformIconSpan.style.backgroundColor = newData.color;
+        selectedSpan.innerText = newData.name;
+        currentPlatform = platformKey;
+
+        // Simulate network delay + then update metrics
+        setTimeout(() => {
+            renderMetrics(platformKey, true);
+            if (container) container.classList.remove("metrics-loading");
+            isLoading = false;
+            // small animation complete
+        }, 180);
+    }
+
+    // load initial state
+    function init() {
+        renderMetrics("meta", false);
+        renderDistributionBars();
+        document.getElementById("platformLabel").innerText = "Meta";
+        document.getElementById("selectedPlatformName").innerText = "Meta";
+        document.getElementById("platformIcon").style.backgroundColor = "#1877F2";
+        
+        // Dropdown interactions
+        const trigger = document.getElementById("selectTrigger");
+        const dropdown = document.getElementById("selectDropdown");
+        trigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle("show");
+        });
+        document.addEventListener("click", () => {
+            dropdown.classList.remove("show");
+        });
+        const options = document.querySelectorAll(".select-option");
+        options.forEach(opt => {
+            opt.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const platformVal = opt.getAttribute("data-platform");
+                if (platformVal === "meta") switchPlatform("meta");
+                else if (platformVal === "snapchat") switchPlatform("snapchat");
+                else if (platformVal === "tiktok") switchPlatform("tiktok");
+                dropdown.classList.remove("show");
+            });
+        });
+        
+        // Expanded modal logic
+        const modal = document.getElementById("expandedModal");
+        const expandBtn = document.getElementById("expandDetailsBtn");
+        const closeBtn = document.getElementById("closeExpandBtn");
+        expandBtn.addEventListener("click", () => {
+            const currentName = platformData[currentPlatform].name;
+            document.getElementById("expandedPlatform").innerText = currentName;
+            modal.classList.add("active");
+        });
+        closeBtn.addEventListener("click", () => modal.classList.remove("active"));
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) modal.classList.remove("active");
+        });
+        
+        // bonus: simulate empty state and error state via demo toggles? we add hidden example but fulfill requirements:
+        // We'll create a demo empty/error display (not active by default but can be triggered via console)
+        // For completeness, we implement a manual test via global but the card itself handles all.
+        console.log("Dashboard ready. All states: card has full data, empty/error states can be simulated.");
+        // but spec requires empty state & error state demonstration - I'll add inline demo toggles for review? better: add a small panel for showcase.
+        const demoPanel = document.createElement("div");
+        demoPanel.style.marginTop = "24px";
+        demoPanel.style.display = "flex";
+        demoPanel.style.gap = "12px";
+        demoPanel.style.justifyContent = "flex-end";
+        demoPanel.innerHTML = `<button id="demoEmptyBtn" style="background:#F3F4F6; padding:6px 12px; border-radius:40px; font-size:12px;">🧪 Simulate Empty State</button>
+                               <button id="demoErrorBtn" style="background:#F3F4F6; padding:6px 12px; border-radius:40px; font-size:12px;">⚠️ Simulate Error State</button>
+                               <button id="resetDemoBtn" style="background:#E5E7EB; padding:6px 12px; border-radius:40px; font-size:12px;">⟳ Reset</button>`;
+        document.querySelector(".dashboard-container").appendChild(demoPanel);
+        
+        // empty state simulation (replace metrics container with empty UI)
+        const originalRender = renderMetrics;
+        const emptyStateHtml = `<div class="empty-state">📭 No data available for this platform<br><small>This creative hasn't run on this platform yet.</small><br><button style="margin-top:12px; background:#1877F2; color:white; border-radius:40px; padding:6px 14px;">Launch on platform</button></div>`;
+        const errorStateHtml = `<div class="error-state">⚠️ Unable to load metrics · <span style="cursor:pointer; text-decoration:underline;" id="fakeRetry">Retry</span></div>`;
+        
+        let isDemoEmpty = false, isDemoError = false;
+        function refreshUIBasedOnDemo() {
+            if (isDemoEmpty) {
+                document.getElementById("metricsContainer").innerHTML = emptyStateHtml;
+                const retryBtn = document.getElementById("fakeRetry");
+                if(retryBtn) retryBtn.onclick = () => { isDemoEmpty=false; isDemoError=false; switchPlatform(currentPlatform); };
+            } else if (isDemoError) {
+                document.getElementById("metricsContainer").innerHTML = errorStateHtml;
+                const retrySpan = document.getElementById("fakeRetry");
+                if(retrySpan) retrySpan.onclick = () => { isDemoEmpty=false; isDemoError=false; switchPlatform(currentPlatform); };
+            } else {
+                renderMetrics(currentPlatform, true);
+            }
+        }
+        document.getElementById("demoEmptyBtn").onclick = () => { isDemoEmpty=true; isDemoError=false; refreshUIBasedOnDemo(); };
+        document.getElementById("demoErrorBtn").onclick = () => { isDemoError=true; isDemoEmpty=false; refreshUIBasedOnDemo(); };
+        document.getElementById("resetDemoBtn").onclick = () => { isDemoEmpty=false; isDemoError=false; switchPlatform(currentPlatform); };
+        
+        // Override the switchPlatform to respect demo reset
+        const originalSwitch = switchPlatform;
+        window.switchPlatform = function(p) {
+            if(isDemoEmpty || isDemoError) { isDemoEmpty=false; isDemoError=false; }
+            originalSwitch(p);
+        };
+        // rebind selectors to new override
+        document.querySelectorAll(".select-option").forEach(opt => {
+            opt.removeEventListener("click", opt.clickHandler);
+            const newHandler = (e) => {
+                e.stopPropagation();
+                const val = opt.getAttribute("data-platform");
+                if (val === "meta") window.switchPlatform("meta");
+                else if (val === "snapchat") window.switchPlatform("snapchat");
+                else if (val === "tiktok") window.switchPlatform("tiktok");
+                dropdown.classList.remove("show");
+            };
+            opt.addEventListener("click", newHandler);
+            opt.clickHandler = newHandler;
+        });
+        window.switchPlatform = function(pk) { 
+            if(isDemoEmpty || isDemoError) { isDemoEmpty=false; isDemoError=false; }
+            originalSwitch(pk); 
+        };
+    }
+    init();
+</script>
+</body>
+</html>
